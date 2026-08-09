@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desrod</title>
+    <!-- Import Supabase JS Client via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'GG Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: #313338;
+            color: #dbdee1;
+            overflow: hidden;
+        }
+
+        /* Generic Modals */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-card {
+            background-color: #313338;
+            padding: 32px;
+            border-radius: 8px;
+            width: 400px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-card h2 {
+            color: #f2f3f5;
+            text-align: center;
+        }
+
+        .modal-card input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #1e1f22;
+            background-color: #1e1f22;
+            color: #f2f3f5;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .modal-card button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 4px;
+            border: none;
+            background-color: #5865f2;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .modal-card button:hover {
+            background-color: #4752c4;
+        }
+
+        .auth-switch {
+            font-size: 14px;
+            color: #949ba4;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .auth-switch span {
+            color: #00a8fc;
+        }
+        .auth-switch span:hover {
+            text-decoration: underline;
+        }
+
+        /* Left Sidebar - Channels/Rooms list */
+        .channels-sidebar {
+            width: 240px;
+            background-color: #2b2d31;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .server-header {
+            height: 48px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+            color: #f2f3f5;
+            border-bottom: 2px solid #1f2023;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .channels-list {
+            flex: 1;
+            padding: 16px 8px;
+            overflow-y: auto;
+        }
+
+        .channel-category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 8px;
+            margin-bottom: 8px;
+        }
+
+        .channel-category {
+            font-size: 12px;
+            font-weight: 700;
+            color: #949ba4;
+            letter-spacing: 0.25px;
+        }
+
+        .channel-item {
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #949ba4;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .channel-item:hover {
+            background-color: #35373c;
+            color: #dbdee1;
+        }
+
+        .channel-item.active {
+            background-color: #404249;
+            color: #f2f3f5;
+        }
+
+        /* User Profile Footer inside Sidebar */
+        .user-profile-footer {
+            height: 55px;
+            background-color: #232428;
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            gap: 8px;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #5865f2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+            font-size: 14px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #f2f3f5;
+        }
+
+        .user-status {
+            font-size: 12px;
+            color: #949ba4;
+        }
+
+        /* Main Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #313338;
+        }
+
+        .chat-header {
+            height: 48px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid #1f2023;
+            font-weight: 600;
+            color: #f2f3f5;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .empty-home-state {
+            font-size: 18px;
+            font-weight: 600;
+            color: #949ba4;
+        }
+
+        .message {
+            display: flex;
+            gap: 16px;
+            width: 100%;
+            justify-content: flex-start;
+            text-align: left;
+        }
+
+        .message-content h4 {
+            font-size: 14px;
+            color: #f2f3f5;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .message-content h4 span {
+            font-size: 12px;
+            color: #949ba4;
+            font-weight: normal;
+        }
+
+        .message-content p {
+            font-size: 14px;
+            color: #dbdee1;
+            margin-top: 4px;
+        }
+
+        .chat-input-container {
+            padding: 0 16px 24px 16px;
+        }
+
+        .chat-input {
+            width: 100%;
+            background-color: #383a40;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #dbdee1;
+            font-size: 14px;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Modal Overlay -->
+    <div id="auth-overlay" class="modal-overlay">
+        <div class="modal-card">
+            <h2 id="auth-title">Create an Account</h2>
+            <input type="email" id="auth-email" placeholder="Email" required />
+            <input type="password" id="auth-password" placeholder="Password" required />
+            <input type="text" id="auth-username" placeholder="Username" required />
+            <button id="auth-btn">Sign Up</button>
+            <p class="auth-switch" id="auth-switch-text">Already have an account? <span onclick="toggleAuthMode()">Log In</span></p>
+            <p id="auth-error" style="color: #f23f43; font-size: 12px; text-align: center;"></p>
+        </div>
+    </div>
+
+    <!-- Channels / Rooms Sidebar -->
+    <div class="channels-sidebar">
+        <div class="server-header">
+            <span>Public Chat</span>
+            <span>▼</span>
+        </div>
+        <div class="channels-list" id="channels-container">
+            <div class="channel-category-header">
+                <span class="channel-category">TEXT CHANNELS</span>
+            </div>
+            <div class="channel-item" onclick="enterPublicRoom(event)"># general</div>
+        </div>
+        <div class="user-profile-footer">
+            <div class="user-avatar" id="footer-avatar">?</div>
+            <div class="user-info">
+                <span class="user-name" id="footer-username">Not Logged In</span>
+                <span class="user-status">Online</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="chat-area">
+        <div class="chat-header">
+            <span id="chat-header-title"># home</span>
+        </div>
+        <div class="chat-messages" id="messages-container">
+            <div class="empty-home-state">Click "# general" on the left to enter the chat room!</div>
+        </div>
+        <div class="chat-input-container">
+            <input type="text" class="chat-input" id="message-input" placeholder="Select a channel to message" disabled>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://bhwynydcpycypgubkool.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJod3lueWRjcHljeXBndWJrb29sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYyNDU2MDQsImV4cCI6MjEwMTgyMTYwNH0.VkR17CgVBU2ndSJii9TE7BUZpjh-Q80pc9aIt5kHa8Q';
+        
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let currentUser = null;
+        let isInRoom = false;
+        let currentUsername = 'User';
+        let isLoginMode = false;
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            const title = document.getElementById('auth-title');
+            const btn = document.getElementById('auth-btn');
+            const switchText = document.getElementById('auth-switch-text');
+            const usernameInput = document.getElementById('auth-username');
+            const errorElement = document.getElementById('auth-error');
+
+            errorElement.innerText = '';
+
+            if (isLoginMode) {
+                title.innerText = 'Welcome Back!';
+                btn.innerText = 'Log In';
+                usernameInput.style.display = 'none';
+                switchText.innerHTML = `Need an account? <span onclick="toggleAuthMode()">Sign Up</span>`;
+            } else {
+                title.innerText = 'Create an Account';
+                btn.innerText = 'Sign Up';
+                usernameInput.style.display = 'block';
+                switchText.innerHTML = `Already have an account? <span onclick="toggleAuthMode()">Log In</span>`;
+            }
+        }
+
+        async function handleAuth() {
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            const username = document.getElementById('auth-username').value;
+            const errorElement = document.getElementById('auth-error');
+
+            errorElement.innerText = '';
+
+            if (!email || !password || (!isLoginMode && !username)) {
+                errorElement.innerText = 'Please fill out all fields.';
+                return;
+            }
+
+            if (isLoginMode) {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email, password
+                });
+
+                if (error) {
+                    errorElement.innerText = error.message;
+                } else {
+                    currentUser = data.user;
+                    // Fetch profile username from profiles table using your schema
+                    const { data: profile } = await supabaseClient
+                        .from('profiles')
+                        .select('username')
+                        .eq('id', currentUser.id)
+                        .single();
+
+                    currentUsername = profile ? profile.username : email.split('@')[0];
+                    document.getElementById('auth-overlay').style.display = 'none';
+                    updateUserProfileUI(currentUsername);
+                }
+            } else {
+                const { data, error } = await supabaseClient.auth.signUp({
+                    email, password, options: { data: { username } }
+                });
+
+                if (error) {
+                    errorElement.innerText = error.message;
+                } else {
+                    currentUser = data.user;
+                    currentUsername = username;
+                    document.getElementById('auth-overlay').style.display = 'none';
+                    updateUserProfileUI(username);
+                }
+            }
+        }
+        document.getElementById('auth-btn').addEventListener('click', handleAuth);
+
+        function updateUserProfileUI(username) {
+            document.getElementById('footer-username').innerText = username;
+            document.getElementById('footer-avatar').innerText = username.charAt(0).toUpperCase();
+        }
+
+        function enterPublicRoom(e) {
+            if (!currentUser) return;
+            isInRoom = true;
+
+            document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
+            e.currentTarget.classList.add('active');
+
+            document.getElementById('chat-header-title').innerText = '# general';
+            
+            const msgContainer = document.getElementById('messages-container');
+            msgContainer.style.justifyContent = 'flex-start';
+            msgContainer.style.alignItems = 'stretch';
+
+            const msgInput = document.getElementById('message-input');
+            msgInput.removeAttribute('disabled');
+            msgInput.placeholder = 'Message #general';
+
+            loadMessages();
+        }
+
+        // Fetch messages with a join on profiles (leveraging foreign key relationship)
+        async function loadMessages() {
+            const { data: messages, error } = await supabaseClient
+                .from('messages')
+                .select(`
+                    id, 
+                    content, 
+                    created_at, 
+                    user_id,
+                    profiles ( username )
+                `)
+                .order('created_at', { ascending: true });
+
+            const container = document.getElementById('messages-container');
+            container.innerHTML = '';
+
+            if (error) {
+                console.error("Error loading messages:", error.message);
+                container.innerHTML = `<div class="message"><div class="message-content"><p style="color: #f23f43;">Error loading messages: ${error.message}</p></div></div>`;
+                return;
+            }
+
+            if (!messages || messages.length === 0) {
+                container.innerHTML = `<div class="message"><div class="message-content"><p>This is the start of the public #general channel.</p></div></div>`;
+                return;
+            }
+
+            messages.forEach(msg => {
+                appendMessageToUI(msg);
+            });
+        }
+
+        function appendMessageToUI(msg) {
+            const container = document.getElementById('messages-container');
+            // Pulls the real username from the profiles table relation
+            const senderName = msg.profiles?.username || 'Unknown User';
+            
+            const div = document.createElement('div');
+            div.className = 'message';
+            div.innerHTML = `
+                <div class="user-avatar" style="width: 40px; height: 40px;">${senderName.charAt(0).toUpperCase()}</div>
+                <div class="message-content">
+                    <h4>${escapeHTML(senderName)} <span>${new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span></h4>
+                    <p>${escapeHTML(msg.content)}</p>
+                </div>
+            `;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        document.getElementById('message-input').onkeydown = async (e) => {
+            if (e.key === 'Enter' && e.target.value.trim() !== '') {
+                const content = e.target.value.trim();
+                e.target.value = '';
+
+                if (!isInRoom || !currentUser) return;
+
+                const { data, error } = await supabaseClient
+                    .from('messages')
+                    .insert({
+                        user_id: currentUser.id,
+                        content: content
+                    })
+                    .select()
+                    .single();
+
+                if (error) {
+                    console.error("Supabase Insert Error:", error);
+                    alert("Failed to send message: " + error.message);
+                } else {
+                    // Inject current profile username locally so it appears immediately with the right name
+                    data.profiles = { username: currentUsername };
+                    appendMessageToUI(data);
+                }
+            }
+        };
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+    </script>
+</body>
+</html>
